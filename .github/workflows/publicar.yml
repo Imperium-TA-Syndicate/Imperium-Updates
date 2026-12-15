@@ -1,0 +1,22 @@
+name: Publicar paquete
+# Se empuja una rama publicar/<lo-que-sea> con paquete.json, el paquete y (opcional) notas.md. Este flujo crea la versión con
+# el paquete y su pedido de firma, y borra la rama (la versión apunta a la rama principal: el paquete no queda en el historial).
+on:
+  push:
+    branches: ['publicar/**']
+permissions:
+  contents: write
+concurrency:
+  group: publicar-${{ github.ref }}
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crear la versión
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/actualizaciones.js publicar . --repo "$GITHUB_REPOSITORY" --rama-principal "${{ github.event.repository.default_branch }}"
+      - name: Borrar la rama
+        if: always()
+        run: git push origin --delete "$GITHUB_REF_NAME" || true
