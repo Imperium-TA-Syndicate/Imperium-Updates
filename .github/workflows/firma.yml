@@ -1,0 +1,22 @@
+name: Subir firma
+# Se empuja una rama firma/<lo-que-sea> con uno o más <paquete>.firma.json (hechos en la PC del editor). Este flujo revisa cada
+# firma (clave del editor y SHA-256 del paquete publicado), la sube a su versión y borra la rama.
+on:
+  push:
+    branches: ['firma/**']
+permissions:
+  contents: write
+concurrency:
+  group: firma-${{ github.ref }}
+jobs:
+  firma:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar y subir las firmas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node herramientas/actualizaciones.js firmas . --repo "$GITHUB_REPOSITORY"
+      - name: Borrar la rama
+        if: always()
+        run: git push origin --delete "$GITHUB_REF_NAME" || true
